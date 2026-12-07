@@ -1,0 +1,15 @@
+{
+  "appId": "app.kunko.suivi",
+  "appName": "Kunko",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "always"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "backgroundColor": "#22338F"
+    },
+    "LocalNotifications": {}
+  }
+}

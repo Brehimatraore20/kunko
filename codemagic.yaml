@@ -1,0 +1,59 @@
+workflows:
+  kunko-ios:
+    name: Kunko iOS
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: Kunko
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: app.kunko.suivi
+      vars:
+        # Identifiant numérique de l'app dans App Store Connect
+        # (App Store Connect > Kunko > Informations sur l'app > Identifiant Apple)
+        APP_STORE_APPLE_ID: "A_REMPLIR"
+      node: 22
+    scripts:
+      - name: Installer les dépendances
+        script: npm ci
+
+      - name: Créer le projet iOS s'il n'existe pas
+        script: |
+          if [ ! -d "ios" ]; then
+            npx cap add ios
+          fi
+
+      - name: Générer l'icône et l'écran de démarrage
+        script: |
+          # Mets ton icône (1024x1024, sans transparence) dans assets/icon.png
+          if [ -f "assets/icon.png" ]; then
+            npx --yes @capacitor/assets generate --ios
+          fi
+
+      - name: Synchroniser Capacitor
+        script: npx cap sync ios
+
+      - name: Pods
+        script: cd ios/App && pod install
+
+      - name: Numéro de build
+        script: |
+          cd ios/App
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
+          agvtool new-version -all $((LATEST + 1))
+
+      - name: Signature
+        script: xcode-project use-profiles
+
+      - name: Compiler l'IPA
+        script: |
+          xcode-project build-ipa --workspace ios/App/App.xcworkspace --scheme App
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
